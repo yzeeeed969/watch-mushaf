@@ -105,11 +105,11 @@ class MainActivity : Activity() {
             showNumber("رقم الصفحة", 1, 604, Quran.ayaPage[a], true) { p -> read(Quran.unitOfPage(p)) }
         })
         col.addView(label("حجم الخط", 12f, Color.GRAY))
-        val fs = label(Prefs.font(this).toString(), 16f, Color.WHITE)
+        val fs = label(Prefs.fontNames[Prefs.fontLevel(this)], 15f, Color.WHITE)
         col.addView(row(
-            button("−") { Prefs.setFont(this, Prefs.font(this) - 2); fs.text = Prefs.font(this).toString() },
+            button("−") { Prefs.setFontLevel(this, Prefs.fontLevel(this) - 1); fs.text = Prefs.fontNames[Prefs.fontLevel(this)] },
             fs,
-            button("+") { Prefs.setFont(this, Prefs.font(this) + 2); fs.text = Prefs.font(this).toString() }
+            button("+") { Prefs.setFontLevel(this, Prefs.fontLevel(this) + 1); fs.text = Prefs.fontNames[Prefs.fontLevel(this)] }
         ))
         col.addView(label("السطوع", 12f, Color.GRAY))
         val br = label(Prefs.bright(this).toString(), 16f, Color.WHITE)
