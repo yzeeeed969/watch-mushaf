@@ -14,6 +14,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
 
     private var onMain = true
+    private var openedReader = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,7 +24,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (onMain) showMain()
+        // بعد الخروج من القراءة نرجع دائمًا إلى القائمة الرئيسية
+        if (onMain || openedReader) { openedReader = false; showMain() }
     }
 
     @Deprecated("Deprecated in Java")
@@ -91,6 +93,7 @@ class MainActivity : Activity() {
 
     private fun read(unit: Int) {
         Prefs.setPos(this, unit)
+        openedReader = true
         startActivity(Intent(this, ReaderActivity::class.java).putExtra("unit", unit))
     }
 
@@ -125,6 +128,7 @@ class MainActivity : Activity() {
         onMain = false
         val col = column()
         col.addView(label("اختر السورة", 14f, Color.rgb(242, 230, 191)))
+        col.addView(button("رجوع للقائمة") { showMain() })
         for (s in 1..114) {
             col.addView(button("$s - " + Quran.suraName(s)) {
                 val count = Quran.suraAyaCount[s]
@@ -148,5 +152,6 @@ class MainActivity : Activity() {
         if (big) col.addView(row(button("−10") { bump(-10) }, button("+10") { bump(10) }))
         if (hi - lo >= 200) col.addView(row(button("−100") { bump(-100) }, button("+100") { bump(100) }))
         col.addView(button("ابدأ القراءة") { done(value) })
+        col.addView(button("رجوع للقائمة") { showMain() })
     }
 }
