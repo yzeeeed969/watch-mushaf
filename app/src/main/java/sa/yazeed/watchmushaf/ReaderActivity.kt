@@ -97,6 +97,9 @@ class ReaderActivity : Activity() {
                     val back = if (kotlin.math.abs(dy) >= kotlin.math.abs(dx)) dy > w * 0.1f else dx > w * 0.1f
                     flip(!back)
                 } else if (held > 900) finish()
+                // سحبة واضحة إلى اليمين = رجوع إلى القائمة، كما في بقية تطبيقات الساعة
+                else if (dx > w * 0.3f && kotlin.math.abs(dy) < w * 0.3f) finish()
+                else if (kotlin.math.abs(dx) > w * 0.15f || kotlin.math.abs(dy) > w * 0.15f) { /* سحبة أخرى: تجاهل */ }
                 else if (e.x < w * 0.4f) flip(true)
                 else if (e.x > w * 0.6f) flip(false)
             }

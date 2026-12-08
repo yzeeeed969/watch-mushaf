@@ -118,7 +118,7 @@ class MainActivity : Activity() {
             br,
             button("+") { Prefs.setBright(this, Prefs.bright(this) + 10); br.text = Prefs.bright(this).toString() }
         ))
-        col.addView(label("داخل القراءة: المس يسار الشاشة للتالي، ويمينها للسابق، واضغط مطولًا للخروج", 11f, Color.GRAY))
+        col.addView(label("داخل القراءة: المس يسار الشاشة للتالي ويمينها للسابق. للرجوع: اسحب إلى اليمين أو اضغط مطولًا", 11f, Color.GRAY))
     }
 
     private fun showSuras() {
