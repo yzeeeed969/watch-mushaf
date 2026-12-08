@@ -14,6 +14,8 @@ class ReaderActivity : Activity() {
     private var lastFlip = 0L
     private var downTime = 0L
     private var scrollAcc = 0f
+    private var downX = 0f
+    private var downY = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,13 +63,27 @@ class ReaderActivity : Activity() {
         return super.dispatchGenericMotionEvent(e)
     }
 
+    /** هل اللمسة قادمة من جهاز خارجي (خاتم أو فأرة بلوتوث) وليست من شاشة الساعة؟ */
+    private fun fromRing(e: MotionEvent): Boolean {
+        if (e.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) return true
+        if (e.isFromSource(InputDevice.SOURCE_MOUSE)) return true
+        val d = e.device ?: return false
+        return d.isExternal
+    }
+
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> downTime = e.eventTime
+            MotionEvent.ACTION_DOWN -> { downTime = e.eventTime; downX = e.x; downY = e.y }
             MotionEvent.ACTION_UP -> {
                 val held = e.eventTime - downTime
                 val w = view.width.toFloat()
-                if (held > 900) finish()
+                val dx = e.x - downX
+                val dy = e.y - downY
+                if (fromRing(e)) {
+                    // الخاتم يرسل سحبة أو نقرة: سحب للأسفل أو لليمين = السابق، وغير ذلك = التالي
+                    val back = if (kotlin.math.abs(dy) >= kotlin.math.abs(dx)) dy > w * 0.1f else dx > w * 0.1f
+                    flip(!back)
+                } else if (held > 900) finish()
                 else if (e.x < w * 0.4f) flip(true)
                 else if (e.x > w * 0.6f) flip(false)
             }
