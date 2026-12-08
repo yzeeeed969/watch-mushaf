@@ -14,6 +14,7 @@ class ReaderActivity : Activity() {
     private var lastFlip = 0L
     private var downTime = 0L
     private var scrollAcc = 0f
+    private val exitRunnable = Runnable { finish() }
     private var downX = 0f
     private var downY = 0f
 
@@ -73,8 +74,20 @@ class ReaderActivity : Activity() {
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downTime = e.eventTime; downX = e.x; downY = e.y }
+            MotionEvent.ACTION_DOWN -> {
+                downTime = e.eventTime; downX = e.x; downY = e.y
+                // ضغطة مطولة من شاشة الساعة = خروج إلى القائمة مباشرة دون انتظار رفع الإصبع
+                view.removeCallbacks(exitRunnable)
+                if (!fromRing(e)) view.postDelayed(exitRunnable, 650)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val lim = view.width * 0.12f
+                if (kotlin.math.abs(e.x - downX) > lim || kotlin.math.abs(e.y - downY) > lim)
+                    view.removeCallbacks(exitRunnable)
+            }
+            MotionEvent.ACTION_CANCEL -> view.removeCallbacks(exitRunnable)
             MotionEvent.ACTION_UP -> {
+                view.removeCallbacks(exitRunnable)
                 val held = e.eventTime - downTime
                 val w = view.width.toFloat()
                 val dx = e.x - downX
