@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.MotionEvent
+import android.view.PointerIcon
 import android.view.View
 import kotlin.math.abs
 import kotlin.math.max
@@ -117,6 +119,13 @@ class ReaderView(ctx: Context) : View(ctx) {
         lines = out
         end = i
     }
+
+    // إخفاء سهم المؤشر الذي يظهر عند ربط خاتم أو فأرة بلوتوث
+    private val noPointer: PointerIcon = PointerIcon.getSystemIcon(ctx, PointerIcon.TYPE_NULL)
+
+    init { pointerIcon = noPointer }
+
+    override fun onResolvePointerIcon(event: MotionEvent, pointerIndex: Int): PointerIcon = noPointer
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         dirty = true
