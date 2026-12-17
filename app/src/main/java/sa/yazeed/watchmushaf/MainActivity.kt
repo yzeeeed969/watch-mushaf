@@ -107,6 +107,10 @@ class MainActivity : Activity() {
             val a = Quran.unitAya[Prefs.pos(this).coerceIn(0, Quran.units.size - 1)]
             showNumber("رقم الصفحة", 1, 604, Quran.ayaPage[a], true) { p -> read(Quran.unitOfPage(p)) }
         })
+        col.addView(button(if (Prefs.ringNext(this).isEmpty()) "ضبط أزرار الخاتم" else "إعادة ضبط أزرار الخاتم") {
+            openedReader = true
+            startActivity(Intent(this, RingSetupActivity::class.java))
+        })
         col.addView(label("حجم الخط", 12f, Color.GRAY))
         val fs = label(Prefs.fontNames[Prefs.fontLevel(this)], 15f, Color.WHITE)
         col.addView(row(

@@ -29,5 +29,9 @@
             android:name=".ReaderActivity"
             android:exported="false"
             android:theme="@style/ReaderTheme" />
+        <activity
+            android:name=".RingSetupActivity"
+            android:exported="false"
+            android:theme="@style/ReaderTheme" />
     </application>
 </manifest>

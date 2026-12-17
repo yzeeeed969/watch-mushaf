@@ -17,6 +17,9 @@ class ReaderActivity : Activity() {
     private val exitRunnable = Runnable { finish() }
     private var downX = 0f
     private var downY = 0f
+    private val ring = RingDecoder()
+    private var ringNext = ""
+    private var ringPrev = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,6 +28,8 @@ class ReaderActivity : Activity() {
         val lp = window.attributes
         lp.screenBrightness = Prefs.bright(this) / 100f
         window.attributes = lp
+        ringNext = Prefs.ringNext(this)
+        ringPrev = Prefs.ringPrev(this)
         view = ReaderView(this)
         view.fontSize = Prefs.font(this)
         view.open(intent.getIntExtra("unit", Prefs.pos(this)))
@@ -39,24 +44,40 @@ class ReaderActivity : Activity() {
         if (ok) Prefs.setPos(this, view.start)
     }
 
+    /** أمر قادم من الخاتم: إن عُرّفت أزراره فلا يعمل إلا «التالي» و«السابق»، وإلا فالسلوك القديم. */
+    private fun ringCommand(sig: String, legacyForward: Boolean) {
+        if (ringNext.isEmpty()) { flip(legacyForward); return }
+        if (sig == ringNext) flip(true)
+        else if (sig == ringPrev) flip(false)
+    }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val sig = ring.key(e)
+        if (sig == null) {
+            // أزرار الساعة نفسها: الزر السفلي = التالي
+            if (e.keyCode == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) flip(true)
+            return true
+        }
+        if (sig.isEmpty()) return true
         val prevKey = when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_PAGE_UP,
             KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS,
             KeyEvent.KEYCODE_MEDIA_REWIND -> true
             else -> false
         }
-        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) flip(!prevKey)
+        ringCommand(sig, !prevKey)
         return true
     }
 
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_SCROLL) {
-            // دوران مع عقارب الساعة أو تمرير للأسفل = قيمة سالبة = التالي
-            val v = if (e.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER))
-                e.getAxisValue(MotionEvent.AXIS_SCROLL)
-            else e.getAxisValue(MotionEvent.AXIS_VSCROLL)
-            scrollAcc += v
+            val w = ring.wheel(e)
+            if (w != null) {
+                ringCommand(w, w.endsWith("-"))
+                return true
+            }
+            // إطار الساعة: دوران مع عقارب الساعة = قيمة سالبة = التالي
+            scrollAcc += e.getAxisValue(MotionEvent.AXIS_SCROLL)
             if (scrollAcc <= -1f) { scrollAcc = 0f; flip(true) }
             else if (scrollAcc >= 1f) { scrollAcc = 0f; flip(false) }
             return true
@@ -64,15 +85,14 @@ class ReaderActivity : Activity() {
         return super.dispatchGenericMotionEvent(e)
     }
 
-    /** هل اللمسة قادمة من جهاز خارجي (خاتم أو فأرة بلوتوث) وليست من شاشة الساعة؟ */
-    private fun fromRing(e: MotionEvent): Boolean {
-        if (e.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) return true
-        if (e.isFromSource(InputDevice.SOURCE_MOUSE)) return true
-        val d = e.device ?: return false
-        return d.isExternal
-    }
+    private fun fromRing(e: MotionEvent): Boolean = RingDecoder.fromRing(e)
 
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        val sig = ring.touch(e, view.width.toFloat())
+        if (sig != null) {
+            if (sig.isNotEmpty()) ringCommand(sig, !(sig == "DOWN" || sig == "RIGHT"))
+            return true
+        }
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downTime = e.eventTime; downX = e.x; downY = e.y
@@ -92,11 +112,7 @@ class ReaderActivity : Activity() {
                 val w = view.width.toFloat()
                 val dx = e.x - downX
                 val dy = e.y - downY
-                if (fromRing(e)) {
-                    // الخاتم يرسل سحبة أو نقرة: سحب للأسفل أو لليمين = السابق، وغير ذلك = التالي
-                    val back = if (kotlin.math.abs(dy) >= kotlin.math.abs(dx)) dy > w * 0.1f else dx > w * 0.1f
-                    flip(!back)
-                } else if (held > 900) finish()
+                if (held > 900) finish()
                 // سحبة واضحة إلى اليمين = رجوع إلى القائمة، كما في بقية تطبيقات الساعة
                 else if (dx > w * 0.3f && kotlin.math.abs(dy) < w * 0.3f) finish()
                 else if (kotlin.math.abs(dx) > w * 0.15f || kotlin.math.abs(dy) > w * 0.15f) { /* سحبة أخرى: تجاهل */ }

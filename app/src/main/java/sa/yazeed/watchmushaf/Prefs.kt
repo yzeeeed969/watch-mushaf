@@ -14,4 +14,9 @@ object Prefs {
     fun font(c: Context) = sizes[fontLevel(c)]
     fun bright(c: Context) = sp(c).getInt("br", 60)
     fun setBright(c: Context, v: Int) = sp(c).edit().putInt("br", v.coerceIn(5, 100)).apply()
+    // بصمة زر «التالي» وزر «السابق» في الخاتم بعد تعريفهما
+    fun ringNext(c: Context): String = sp(c).getString("rn", "") ?: ""
+    fun ringPrev(c: Context): String = sp(c).getString("rp", "") ?: ""
+    fun setRing(c: Context, next: String, prev: String) =
+        sp(c).edit().putString("rn", next).putString("rp", prev).apply()
 }
