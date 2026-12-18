@@ -19,4 +19,24 @@ object Prefs {
     fun ringPrev(c: Context): String = sp(c).getString("rp", "") ?: ""
     fun setRing(c: Context, next: String, prev: String) =
         sp(c).edit().putString("rn", next).putString("rp", prev).apply()
+    // مقاطع الصلاة: "بداية,نهاية;بداية,نهاية" بأرقام الكلمات، والنهاية غير شاملة
+    fun segments(c: Context): List<IntArray> {
+        val raw = sp(c).getString("segs", "") ?: ""
+        val out = ArrayList<IntArray>()
+        for (part in raw.split(';')) {
+            val xy = part.split(',')
+            if (xy.size == 2) {
+                val a = xy[0].toIntOrNull(); val b = xy[1].toIntOrNull()
+                if (a != null && b != null && b > a) out.add(intArrayOf(a, b))
+            }
+        }
+        return out
+    }
+    fun setSegments(c: Context, list: List<IntArray>) =
+        sp(c).edit().putString("segs", list.joinToString(";") { "" + it[0] + "," + it[1] }).apply()
+    // موضع التوقف داخل المقاطع: رقم المقطع، وأول كلمة في الشاشة
+    fun segIndex(c: Context) = sp(c).getInt("segi", -1)
+    fun segPos(c: Context) = sp(c).getInt("segp", -1)
+    fun setSegProgress(c: Context, index: Int, pos: Int) =
+        sp(c).edit().putInt("segi", index).putInt("segp", pos).apply()
 }

@@ -20,6 +20,8 @@ class ReaderActivity : Activity() {
     private val ring = RingDecoder()
     private var ringNext = ""
     private var ringPrev = ""
+    private var segs: List<IntArray> = emptyList()
+    private var segIndex = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,16 +34,44 @@ class ReaderActivity : Activity() {
         ringPrev = Prefs.ringPrev(this)
         view = ReaderView(this)
         view.fontSize = Prefs.font(this)
-        view.open(intent.getIntExtra("unit", Prefs.pos(this)))
+        if (intent.getBooleanExtra("segments", false)) segs = Prefs.segments(this)
+        if (segs.isNotEmpty()) {
+            segIndex = intent.getIntExtra("segIndex", 0).coerceIn(0, segs.size - 1)
+            openSegment(segIndex, intent.getIntExtra("segPos", -1))
+        } else {
+            view.open(intent.getIntExtra("unit", Prefs.pos(this)))
+        }
         setContentView(view)
+    }
+
+    private fun arabicNumber(n: Int): String =
+        n.toString().map { if (it in '0'..'9') ('\u0660' + (it - '0')) else it }.joinToString("")
+
+    /** يفتح مقطعًا من مقاطع الصلاة، من أوله أو من موضع محفوظ داخله. */
+    private fun openSegment(index: Int, pos: Int) {
+        segIndex = index
+        val seg = segs[index]
+        view.endLabel = if (index == segs.size - 1) "نهاية المقاطع" else "نهاية المقطع " + arabicNumber(index + 1)
+        val from = if (pos >= seg[0] && pos < seg[1]) pos else seg[0]
+        view.open(from, seg[1])
+    }
+
+    private fun saveProgress() {
+        Prefs.setPos(this, view.start)
+        if (segs.isNotEmpty()) Prefs.setSegProgress(this, segIndex, view.start)
     }
 
     private fun flip(forward: Boolean) {
         val now = SystemClock.uptimeMillis()
         if (now - lastFlip < 250) return
         lastFlip = now
-        val ok = if (forward) view.next() else view.prev()
-        if (ok) Prefs.setPos(this, view.start)
+        var ok = if (forward) view.next() else view.prev()
+        if (!ok && segs.isNotEmpty()) {
+            // نهاية المقطع أو بدايته: ننتقل إلى المقطع المجاور
+            if (forward && segIndex < segs.size - 1) { openSegment(segIndex + 1, -1); ok = true }
+            else if (!forward && segIndex > 0) { openSegment(segIndex - 1, -1); view.goToLast(); ok = true }
+        }
+        if (ok) saveProgress()
     }
 
     /** أمر قادم من الخاتم: إن عُرّفت أزراره فلا يعمل إلا «التالي» و«السابق»، وإلا فالسلوك القديم. */
@@ -125,6 +155,6 @@ class ReaderActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        Prefs.setPos(this, view.start)
+        saveProgress()
     }
 }

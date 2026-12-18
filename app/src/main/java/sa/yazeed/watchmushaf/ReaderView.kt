@@ -35,8 +35,16 @@ class ReaderView(ctx: Context) : View(ctx) {
     private var lines: List<Line> = emptyList()
     private var dirty = true
 
-    fun open(unit: Int) {
+    /** نهاية المقطع (غير شاملة). القراءة العادية: نهاية المصحف. */
+    private var limit = Int.MAX_VALUE
+    /** سطر يُكتب بعد آخر كلمة في المقطع، مثل «نهاية المقطع ١». */
+    var endLabel: String? = null
+
+    private fun lim(): Int = min(limit, Quran.units.size)
+
+    fun open(unit: Int, until: Int = Int.MAX_VALUE) {
         start = unit.coerceIn(0, Quran.units.size - 1)
+        limit = if (until <= start) Int.MAX_VALUE else until
         back.clear()
         dirty = true
         invalidate()
@@ -44,12 +52,18 @@ class ReaderView(ctx: Context) : View(ctx) {
 
     fun next(): Boolean {
         if (dirty) relayout()
-        if (end >= Quran.units.size) return false
+        if (end >= lim() || end <= start) return false
         back.add(start)
         start = end
         dirty = true
         invalidate()
         return true
+    }
+
+    /** ينتقل إلى آخر شاشة في المقطع الحالي (للرجوع من مقطع إلى الذي قبله). */
+    fun goToLast() {
+        var guard = 0
+        while (guard < 2000 && next()) guard++
     }
 
     fun prev(): Boolean {
@@ -87,7 +101,8 @@ class ReaderView(ctx: Context) : View(ctx) {
         var hi = 0
         val out = ArrayList<Line>()
         var i = start
-        val total = Quran.units.size
+        val total = lim()
+        var endDone = false
         for (k in 0 until n) {
             val yc = top + (k + 0.5f) * pitch
             val dy = max(abs(yc - pitch / 2f - cy), abs(yc + pitch / 2f - cy))
@@ -99,7 +114,14 @@ class ReaderView(ctx: Context) : View(ctx) {
                 if (width(p, h) <= cw) { out.add(Line(h, yc, hi == 0)); hi++ }
                 continue
             }
-            if (i >= total) break
+            if (i >= total) {
+                // انتهى المقطع: نكتب سطر النهاية إن وُجد وكان له مكان
+                val lab = endLabel
+                if (lab != null && limit != Int.MAX_VALUE && !endDone && width(headPaint, lab) <= cw) {
+                    out.add(Line(lab, yc, true)); endDone = true
+                }
+                break
+            }
             val sb = StringBuilder()
             var count = 0
             while (i < total) {
